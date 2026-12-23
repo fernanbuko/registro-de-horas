@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mis turnos</title>
+<meta name="theme-color" content="#1f2a56">
+<style>
+:root{color-scheme:light dark;
+--bg:#eef0f6;--card:#fff;--ink:#1a2140;--mut:#5b6280;--line:#d6daE8;--pri:#1f2a56;--prit:#fff;--focus:#c2570c;--bad:#a3201c;
+--dia:#ffd166;--diat:#4a3200;--noche:#33438f;--nochet:#fff;--completo:#b3322b;--completot:#fff;--solo:#fff0c2;--solot:#5a4300;
+--libre:#e4e7f0;--libret:#4b5270;--vac:#bfe5d3;--vact:#0d4a31;--fer:#f3cbe0;--fert:#6a1846;--falta:#1a2140;--faltat:#fff;--otro:#d3e4f7;--otrot:#143f6b}
+@media(prefers-color-scheme:dark){:root{--bg:#10142a;--card:#1a2040;--ink:#eceffa;--mut:#a7aeca;--line:#343c63;--pri:#c9d2ff;--prit:#141a38;--focus:#ffb074;--bad:#ff9d96;
+--noche:#5468cf;--solo:#5c4d1f;--solot:#ffefba;--libre:#2b3258;--libret:#b9c0dc;--vac:#1d5a43;--vact:#d2f5e5;--fer:#6b2a50;--fert:#ffdcee;--falta:#eceffa;--faltat:#1a2140;--otro:#24476e;--otrot:#dbeaff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 16px 48px;padding-bottom:max(48px,env(safe-area-inset-bottom))}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;color:var(--mut);font-weight:600}
+nav button[aria-current=page]{color:var(--ink);border-color:var(--pri)}
+h1,h2{margin:0;line-height:1.2;text-wrap:balance}h1{font-size:1.4rem}h2{font-size:1.05rem}
+.aviso{background:var(--card);border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:10px 14px;margin-bottom:16px}
+.per{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.per div{text-align:center}.per p{margin:2px 0 0;color:var(--mut);font-size:.9rem}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--pri);color:var(--prit);border-color:var(--pri)}
+.ic{width:44px;padding:0;font-size:1.3rem;flex:none}
+.cols{display:grid;gap:20px}.cols>*{min-width:0}
+@media(min-width:820px){.cols{grid-template-columns:1.35fr 1fr;align-items:start}}
+.card{background:var(--card);border-radius:12px;padding:16px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{border:2px solid transparent;border-radius:8px;padding:6px 12px;min-height:44px;font-weight:600;background:var(--b);color:var(--t)}
+.chip[aria-pressed=true]{outline:3px solid var(--focus);outline-offset:1px}
+.chip.x{background:none;border-color:var(--line);color:var(--mut)}
+.hint{color:var(--mut);margin:0;font-size:.92rem}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{text-align:center;color:var(--mut);font-size:.8rem;padding-bottom:2px}
+.day{border:1px solid var(--line);border-radius:8px;background:none;min-height:58px;padding:5px 1px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden}
+.day b{font-size:1rem}.day span{font-size:.7rem;font-weight:600;white-space:nowrap}
+.day.on{background:var(--b);color:var(--t);border-color:transparent}
+.day.hoy{box-shadow:inset 0 0 0 2px var(--focus)}
+.pie{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+.tot{font-size:2.1rem;font-weight:700;line-height:1.1;margin:4px 0 2px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+td,th{padding:7px 0;border-top:1px solid var(--line);text-align:left;font-weight:400;vertical-align:top}
+td{text-align:right;white-space:nowrap;padding-left:10px}
+small{color:var(--mut);display:block}
+tr.s th,tr.s td{font-weight:700}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input,select{width:100%;min-height:44px;border:1px solid var(--mut);border-radius:8px;padding:8px 10px;background:var(--card);font-size:16px}
+.err{color:var(--bad);margin:12px 0 0}
+.fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.lnk{background:none;border:0;padding:4px 0;min-height:32px;text-decoration:underline;font-weight:600}
+@media(max-width:350px){.wrap{padding-inline:8px}.card{padding:10px}.day span{font-size:.64rem}}
+.entrada{max-width:420px;margin:32px auto}.entrada .hint{margin-top:6px}#estado{margin:-6px 0 10px;font-size:.85rem}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:90vw}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="card entrada" id="entrada" hidden>
+<h1>Mis turnos</h1>
+<p class="hint">Entra con tu cuenta de Google. Cada persona ve solo sus propios turnos, desde cualquier celular.</p>
+<div class="fila"><button class="btn pri" id="ebtn">Entrar con Google</button></div>
+<p class="err" id="eerr" role="alert" hidden></p>
+</section>
+<p class="hint" id="cargando" role="status">Cargando…</p>
+<div id="app" hidden>
+<nav aria-label="Secciones"><button data-v="mes">Mes</button><button data-v="anio">Año</button><button data-v="datos">Mis datos</button></nav>
+<p class="aviso" id="noguarda" role="alert" hidden></p>
+<p class="hint" id="estado" role="status"></p>
+<main>
+<section id="v-mes">
+  <div class="per"><button class="btn ic" id="ant" aria-label="Período anterior">‹</button><div><h1 id="ptit"></h1><p id="pran"></p></div><button class="btn ic" id="sig" aria-label="Período siguiente">›</button></div>
+  <div class="cols">
+    <div class="card">
+      <p class="hint" id="hint"></p>
+      <div class="pal" id="pal" role="group" aria-label="Tipo de turno"></div>
+      <div class="grid" id="grid"></div>
+      <div class="pie"><span class="hint" id="cuenta"></span><button class="lnk" id="deshacer" hidden>Deshacer</button></div>
+    </div>
+    <div class="card" id="pago"></div>
+  </div>
+</section>
+<section id="v-anio" hidden>
+  <div class="per"><button class="btn ic" id="aant" aria-label="Año anterior">‹</button><div><h1 id="atit"></h1></div><button class="btn ic" id="asig" aria-label="Año siguiente">›</button></div>
+  <div class="card" id="anio"></div>
+</section>
+<section id="v-datos" hidden>
+  <div class="cols">
+  <form class="card" id="form" novalidate>
+    <h2>Mis datos de pago</h2>
+    <label for="f-sueldo">Sueldo base mensual ($)</label><input id="f-sueldo" inputmode="decimal" autocomplete="off">
+    <label for="f-quincena">Valor de la quincena ($)</label><input id="f-quincena" inputmode="decimal" autocomplete="off">
+    <label for="f-prestamo">¿Tienes préstamo quirografario?</label><select id="f-prestamo"><option value="no">No</option><option value="si">Sí</option></select>
+    <div id="cuotaw"><label for="f-cuota">Cuota mensual del préstamo ($)</label><input id="f-cuota" inputmode="decimal" autocomplete="off"></div>
+    <div id="desdew"><label for="f-desde">Aplicar desde el período</label><select id="f-desde"></select><p class="hint">Los períodos anteriores conservan el sueldo que tenían.</p></div>
+    <p class="err" id="ferr" role="alert" hidden></p>
+    <div class="fila"><button class="btn pri">Guardar datos</button></div>
+  </form>
+  <div class="card">
+    <h2>Copia de seguridad</h2>
+    <p class="hint" style="margin-top:8px">Tus datos ya se guardan en la nube. Si quieres, descarga también una copia para ti.</p>
+    <div class="fila"><button class="btn" id="bajar">Descargar copia</button><button class="btn" id="subir">Cargar copia</button></div>
+    <input type="file" id="arch" accept=".json,application/json" hidden>
+    <h2 style="margin-top:28px">Mi cuenta</h2>
+    <p class="hint" style="margin-top:8px"><span id="quien"></span>. Tus compañeros no pueden ver tus datos. Quien administra la app sí podría verlos en la base de datos.</p>
+    <div class="fila"><button class="btn" id="salir">Cerrar sesión</button></div>
+  </div></div>
+</section>
+</main>
+</div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="config.js?v=1"></script>
+<script src="nube.js?v=1"></script>
+<script>
+"use strict";
+/* ===== REGLAS: lo que cambies aquí les llega a todos ===== */
+const REGLAS={horasMes:240,recargo:{h25:.25,h50:1.5,h100:2},iess:.0945,reserva:.0833,corte:20};
+// h25/h50/h100 = horas extra que genera cada turno
+const TURNOS={
+ dia:{n:"Día",c:"Día",h50:4,v:"dia"},
+ noche:{n:"Noche",c:"Noche",h25:8,h50:1,h100:3,v:"noche"},
+ completo:{n:"Completo",c:"Compl.",h100:12,v:"completo"},
+ solo:{n:"Solo día",c:"S. día",v:"solo"},
+ libre:{n:"Libre",c:"Libre",v:"libre"},
+ vacaciones:{n:"Vacaciones",c:"Vacac.",v:"vac"},
+ feriado:{n:"Feriado",c:"Feriad.",v:"fer"},
+ falta:{n:"Falta",c:"Falta",v:"falta"},
+ otro:{n:"Otro",c:"Otro",v:"otro"}};
+/* ========================================================= */
+const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const $=id=>document.getElementById(id),p2=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const usd=n=>(n<0?"−":"")+"$"+Math.abs(n).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:2});
+let est={dias:{},datos:[]},pincel=null,undo=null,tt;
+
+function limpiar(o){ // valida lo que viene del almacenamiento o de una copia
+  if(!o||typeof o!=="object"||!o.dias||!Array.isArray(o.datos))throw Error("formato");
+  const r={dias:{},datos:[]},ok=x=>Number.isFinite(x)&&x>=0;
+  for(const[k,v]of Object.entries(o.dias))if(/^\d{4}-\d\d-\d\d$/.test(k)&&Object.hasOwn(TURNOS,v))r.dias[k]=v;
+  for(const d of o.datos)if(d&&/^\d{4}-\d\d$/.test(d.desde)&&ok(d.sueldo)&&ok(d.quincena)&&ok(d.cuota))r.datos.push({desde:d.desde,sueldo:d.sueldo,quincena:d.quincena,cuota:d.cuota});
+  r.datos.sort((a,b)=>a.desde<b.desde?-1:1);return r}
+let nube=null;
+function fallo(e){$("noguarda").textContent=e&&e.code==="permission-denied"?"La base de datos rechazó el cambio y no se guardó. Avisa a quien administra la app.":"No se pudo guardar el último cambio. Revisa tu conexión y vuelve a intentarlo.";$("noguarda").hidden=false}
+const guarda=p=>p.then(()=>$("noguarda").hidden=true,fallo);
+
+// Un período se identifica por el mes en que cierra: "2026-01" = 21 dic a 20 ene
+const mover=(p,n)=>{const[y,m]=p.split("-").map(Number),d=new Date(y,m-1+n,1);return d.getFullYear()+"-"+p2(d.getMonth()+1)};
+const deFecha=d=>{const p=d.getFullYear()+"-"+p2(d.getMonth()+1);return d.getDate()>REGLAS.corte?mover(p,1):p};
+const nombre=p=>{const m=+p.slice(5)-1;return MES[(m+11)%12]+" – "+MES[m]+" "+p.slice(0,4)};
+function fechas(p){const[y,m]=p.split("-").map(Number),r=[];for(let d=new Date(y,m-2,REGLAS.corte+1),f=new Date(y,m-1,REGLAS.corte);d<=f;d.setDate(d.getDate()+1))r.push(new Date(d));return r}
+const datosDe=p=>est.datos.filter(d=>d.desde<=p).pop()||est.datos[0]||null;
+function calcular(p){
+  const h={h25:0,h50:0,h100:0};let n=0;
+  for(const d of fechas(p)){const t=TURNOS[est.dias[iso(d)]];if(t){n++;for(const k in h)h[k]+=t[k]||0}}
+  const r={h,n,horas:h.h25+h.h50+h.h100},D=datosDe(p);if(!D)return r;
+  const hora=D.sueldo/REGLAS.horasMes;r.D=D;r.v={};
+  for(const k in h)r.v[k]=h[k]*hora*REGLAS.recargo[k];
+  r.extras=r.v.h25+r.v.h50+r.v.h100;r.ganado=r.extras+D.sueldo;
+  r.iess=r.ganado*REGLAS.iess;r.reserva=r.ganado*REGLAS.reserva;
+  r.total=r.ganado-D.quincena-r.iess+r.reserva-D.cuota;r.conQuincena=r.total+D.quincena;return r}
+let per=deFecha(new Date()),anio=+per.slice(0,4);
+
+function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
+function ver(v){for(const s of["mes","anio","datos"])$("v-"+s).hidden=s!==v;
+  document.querySelectorAll("nav button").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  if(v==="mes")pintarMes();if(v==="anio")pintarAnio();if(v==="datos")pintarDatos();scrollTo(0,0)}
+const estilo=(e,t)=>{e.style.setProperty("--b",`var(--${t.v})`);e.style.setProperty("--t",`var(--${t.v}t)`)};
+
+function pintarPaleta(){const c=$("pal");c.replaceChildren();
+  for(const k of[...Object.keys(TURNOS),"borrar"]){const b=document.createElement("button"),t=TURNOS[k];b.className="chip"+(t?"":" x");b.textContent=t?t.n:"Borrar";if(t)estilo(b,t);
+    b.setAttribute("aria-pressed",pincel===k);b.onclick=()=>{pincel=pincel===k?null:k;for(const x of c.children)x.setAttribute("aria-pressed",x===b&&pincel===k);pista()};c.append(b)}pista()}
+function pista(){$("hint").textContent=!pincel?"1. Elige un turno. 2. Toca los días que lo trabajaste.":pincel==="borrar"?"Toca los días que quieres dejar en blanco.":"Toca los días de «"+TURNOS[pincel].n+"»."}
+const largo=d=>d.toLocaleDateString("es-EC",{weekday:"long",day:"numeric",month:"long"});
+function pintarDia(b,d){const t=TURNOS[est.dias[iso(d)]];b.classList.toggle("on",!!t);if(t)estilo(b,t);b.lastChild.textContent=t?t.c:"";b.setAttribute("aria-label",largo(d)+": "+(t?t.n:"sin marcar"))}
+function pintarMes(){
+  const f=fechas(per),g=$("grid"),hoy=iso(new Date()),c=d=>d.getDate()+" "+MES[d.getMonth()].slice(0,3).toLowerCase();
+  $("ptit").textContent=nombre(per);$("pran").textContent="Del "+c(f[0])+" al "+c(f.at(-1));g.replaceChildren();
+  for(const x of["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"]){const e=document.createElement("div");e.className="dow";e.textContent=x;g.append(e)}
+  f.forEach((d,i)=>{const b=document.createElement("button");b.className="day"+(iso(d)===hoy?" hoy":"");b.dataset.f=iso(d);
+    if(!i)b.style.gridColumnStart=(d.getDay()+6)%7+1;const n=document.createElement("b");n.textContent=d.getDate();b.append(n,document.createElement("span"));pintarDia(b,d);
+    b.onclick=()=>{if(!pincel){toast("Primero elige un turno arriba");return}const k=iso(d),a=est.dias[k],nv=pincel==="borrar"?undefined:pincel;if(a===nv)return;
+      undo={k,a};poner(k,nv);pintarDia(b,d);$("deshacer").hidden=false;pintarPago()};g.append(b)});
+  undo=null;$("deshacer").hidden=true;pintarPago()}
+function poner(k,v){if(v)est.dias[k]=v;else delete est.dias[k];guarda(nube.ponerDia(k,v))}
+function fila(t,a,b,sub,s){const r=t.insertRow();if(s)r.className="s";const h=document.createElement("th");h.scope="row";h.textContent=a;if(sub){const m=document.createElement("small");m.textContent=sub;h.append(m)}r.append(h);r.insertCell().textContent=b;return h}
+function el(t,x,c){const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e}
+function pintarPago(){
+  const r=calcular(per),c=$("pago"),t=document.createElement("table"),H=[["h25","Horas al 25 %"],["h50","Horas al 50 %"],["h100","Horas al 100 %"]];c.replaceChildren();
+  $("cuenta").textContent=r.n+" de "+fechas(per).length+" días marcados";
+  if(!r.D){c.append(el("h2","Horas extra"),el("div",r.horas+" h","tot"));for(const[k,n]of H)fila(t,n,r.h[k]+" h");c.append(t);
+    const p=el("p","Escribe tu sueldo para ver cuánto vas a cobrar.","hint"),b=el("button","Completar mis datos","btn pri");p.style.margin="12px 0";b.onclick=()=>ver("datos");c.append(p,b);return}
+  c.append(el("h2","Vas a cobrar a fin de período"),el("div",usd(r.total),"tot"),el("p",r.horas+" horas extra","hint"));
+  fila(t,"Sueldo base",usd(r.D.sueldo));for(const[k,n]of H)fila(t,n,usd(r.v[k]),r.h[k]+" h");
+  fila(t,"Total ganado",usd(r.ganado),"",1);fila(t,"Quincena ya recibida",usd(-r.D.quincena));fila(t,"IESS (9,45 %)",usd(-r.iess));
+  if(r.D.cuota)fila(t,"Préstamo quirografario",usd(-r.D.cuota));fila(t,"Fondo de reserva (8,33 %)",usd(r.reserva));
+  fila(t,"A cobrar",usd(r.total),"",1);fila(t,"A cobrar + quincena",usd(r.conQuincena));c.append(t)}
+function pintarAnio(){
+  $("atit").textContent=anio;const c=$("anio"),t=document.createElement("table");c.replaceChildren();let s=0,n=0;
+  for(let m=1;m<=12;m++){const p=anio+"-"+p2(m),r=calcular(p),hay=r.n&&r.D;if(hay){s+=r.conQuincena;n++}
+    const h=fila(t,"",hay?usd(r.conQuincena):r.n?"Falta tu sueldo":"—"),b=el("button",MES[m-1],"lnk");b.onclick=()=>{per=p;ver("mes")};h.append(b);if(r.n)h.append(el("small",r.horas+" horas extra"))}
+  c.append(el("h2","Décimo tercer sueldo acumulado"),el("div",usd(s/12),"tot"),el("p",n?"Suma de "+n+(n===1?" mes registrado":" meses registrados")+", dividida para 12.":"Marca turnos en algún mes para empezar a sumar.","hint"),t)}
+const campo=n=>n?String(n).replace(".",","):"";
+function pintarDatos(){const D=datosDe(per);$("f-sueldo").value=D?campo(D.sueldo):"";$("f-quincena").value=D?campo(D.quincena):"";$("f-prestamo").value=D&&D.cuota?"si":"no";$("f-cuota").value=D?campo(D.cuota):"";
+  const s=$("f-desde");s.replaceChildren();for(let i=-12;i<=3;i++){const p=mover(per,i),o=el("option",nombre(p));o.value=p;s.append(o)}s.value=per;
+  $("desdew").hidden=!est.datos.length;$("ferr").hidden=true;cuota()}
+function cuota(){$("cuotaw").hidden=$("f-prestamo").value!=="si"}
+function num(id){let v=$(id).value.replace(/[$\s]/g,"");if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");return /^\d+(\.\d+)?$/.test(v)?+v:NaN}
+$("f-prestamo").onchange=cuota;
+$("form").onsubmit=e=>{e.preventDefault();const su=num("f-sueldo"),q=$("f-quincena").value.trim()===""?NaN:num("f-quincena"),cu=$("f-prestamo").value==="si"?num("f-cuota"):0;
+  const mal=!(su>0)?["f-sueldo","Escribe tu sueldo base, por ejemplo 500,00."]:isNaN(q)?["f-quincena","Escribe el valor de la quincena. Si no recibes, pon 0."]:$("f-prestamo").value==="si"&&!(cu>0)?["f-cuota","Escribe la cuota mensual del préstamo."]:null;
+  $("ferr").hidden=!mal;if(mal){$("ferr").textContent=mal[1];$(mal[0]).focus();return}
+  const desde=est.datos.length?$("f-desde").value:per;est.datos=est.datos.filter(d=>d.desde!==desde);est.datos.push({desde,sueldo:su,quincena:q,cuota:cu});est.datos.sort((a,b)=>a.desde<b.desde?-1:1);guarda(nube.ponerDatos(est.datos));ver("mes");toast("Datos guardados")};
+$("bajar").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(est)],{type:"application/json"}));a.download="mis-turnos-"+iso(new Date())+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$("subir").onclick=()=>$("arch").click();
+$("arch").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let n;try{n=limpiar(JSON.parse(await f.text()))}catch(x){toast("Ese archivo no es una copia de Mis turnos");return}
+  if((Object.keys(est.dias).length||est.datos.length)&&!confirm("Esto reemplaza todo lo que tienes registrado aquí. ¿Continuar?"))return;est=n;guarda(nube.reemplazar(n));ver("mes");toast("Copia cargada: "+Object.keys(n.dias).length+" días")};
+$("deshacer").onclick=()=>{if(undo){poner(undo.k,undo.a);pintarMes()}};
+$("ant").onclick=()=>{per=mover(per,-1);pintarMes()};$("sig").onclick=()=>{per=mover(per,1);pintarMes()};
+$("aant").onclick=()=>{anio--;pintarAnio()};$("asig").onclick=()=>{anio++;pintarAnio()};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ver(b.dataset.v));
+
+/* ----- Cuenta y nube ----- */
+let dejar=null;
+function mostrar(x){for(const i of["entrada","cargando","app"])$(i).hidden=i!==x}
+const ERR={"auth/popup-blocked":"El navegador bloqueó la ventana de Google. Permite las ventanas emergentes y vuelve a tocar el botón.",
+ "auth/network-request-failed":"No hay conexión a internet.","auth/too-many-requests":"Demasiados intentos. Espera unos minutos y prueba de nuevo.","auth/user-disabled":"Esta cuenta está desactivada. Avisa a quien administra la app.",
+ "auth/operation-not-allowed":"Falta activar el ingreso con Google en Firebase.","auth/configuration-not-found":"Falta activar el ingreso con Google en Firebase.",
+ "auth/unauthorized-domain":"Falta autorizar esta página en Firebase (Authentication > Configuración > Dominios autorizados)."};
+const CERRO=["auth/popup-closed-by-user","auth/cancelled-popup-request"];
+$("ebtn").onclick=async()=>{$("eerr").hidden=true;
+  try{await nube.entrar()}
+  catch(x){if(CERRO.includes(x.code))return;$("eerr").textContent=ERR[x.code]||"No se pudo entrar. Si abriste el enlace desde WhatsApp o Facebook, ábrelo en Chrome o Safari. ("+(x.code||"error")+")";$("eerr").hidden=false}};
+$("salir").onclick=async()=>{$("salir").disabled=true;
+  if(!await nube.subidoTodo(4000)&&!confirm("Hay cambios que aún no suben a la nube y se perderán si cierras sesión ahora. ¿Cerrar de todos modos?")){$("salir").disabled=false;return}
+  if(dejar)dejar();await nube.salir();location.reload()};
+function refrescar(){ // actualiza sin reconstruir el calendario
+  if(!$("v-mes").hidden){document.querySelectorAll(".day").forEach(b=>pintarDia(b,new Date(b.dataset.f+"T00:00")));pintarPago()}
+  if(!$("v-anio").hidden)pintarAnio()}
+function alLlegar(s){
+  if(!s.existe&&s.cache&&!s.pendiente&&$("app").hidden){$("cargando").textContent=navigator.onLine?"Buscando tus datos…":"Necesitas internet la primera vez que entras en este celular.";return}
+  try{est=limpiar({dias:s.datos.dias||{},datos:s.datos.datos||[]})}catch(e){return fallo(e)}
+  $("estado").textContent=s.pendiente?(navigator.onLine?"Guardando…":"Sin conexión. Se subirá a la nube cuando vuelva internet."):s.cache?"Sin conexión. Ves lo último guardado en este celular.":"Guardado en la nube";
+  if($("app").hidden){mostrar("app");ver("mes")}else refrescar()}
+function alSalir(){est={dias:{},datos:[]};mostrar("entrada")}
+pintarPaleta();
+if(!window.FIREBASE_CONFIG)$("cargando").textContent="Falta conectar la app con Firebase (archivo config.js).";
+else try{nube=conectarNube(FIREBASE_CONFIG);nube.alCambiarSesion(u=>{if(dejar){dejar();dejar=null}
+  if(!u)return alSalir();$("quien").textContent="Entraste como "+u.email;mostrar("cargando");
+  dejar=nube.escuchar(alLlegar,()=>{mostrar("cargando");$("cargando").textContent="No se pudieron leer tus datos. Recarga la página; si sigue igual, avisa a quien administra la app."})})}
+catch(e){$("cargando").textContent="No se pudo conectar con Firebase. Revisa los datos de config.js."}
+</script>
+</body>
+</html>

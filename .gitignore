@@ -1,0 +1,4 @@
+mis-datos*.json
+node_modules/
+*.xlsx
+mis-turnos-*.json

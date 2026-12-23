@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cada persona lee y escribe únicamente su propio registro.
+    match /usuarios/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['dias', 'datos'])
+        && request.resource.data.get('dias', {}) is map
+        && request.resource.data.get('dias', {}).size() <= 6000
+        && request.resource.data.get('datos', []) is list
+        && request.resource.data.get('datos', []).size() <= 200;
+    }
+  }
+}
