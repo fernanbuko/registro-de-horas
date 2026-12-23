@@ -10,3 +10,11 @@ App web para llevar los turnos, las horas extra y el pago de cada período (del 
 **Publicación:** GitHub Pages desde la rama `main`, carpeta `/docs`. Cada cambio en `main` se publica solo.
 
 No subas a este repositorio copias de datos (`mis-datos*.json`, Excel): es público.
+
+## App de Android
+
+`android/` genera un APK que abre la página publicada a pantalla completa con Chrome (Trusted Web Activity), así que los cambios de la web llegan sin reinstalar. Solo hay que recompilar si cambian el nombre, el ícono o la dirección; en ese caso, sube `versionCode` y firma con la misma llave, o Android no dejará actualizar.
+
+    cd android && gradle assembleRelease -Pfirma=/ruta/firma.properties
+
+La llave de firma no está aquí y nunca debe subirse: el repositorio es público.
