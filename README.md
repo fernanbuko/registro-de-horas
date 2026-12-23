@@ -13,10 +13,8 @@ No subas a este repositorio copias de datos (`mis-datos*.json`, Excel): es públ
 
 ## App de Android
 
-`android/` genera un APK que abre la página publicada a pantalla completa con Chrome (Trusted Web Activity), así que los cambios de la web llegan sin reinstalar. Solo hay que recompilar si cambian el nombre, el ícono o la dirección; en ese caso, sube `versionCode` y firma con la misma llave, o Android no dejará actualizar.
+`mobile/` es el proyecto de Capacitor. Con cada cambio en `docs/` o `mobile/`, `.github/workflows/apk.yml` compila el APK, lo publica en [Releases](https://github.com/fernanbuko/registro-de-horas/releases/tag/apk) y actualiza la rama `actualizaciones`, que la app instalada consulta para avisar que hay versión nueva. `mobile/www` se copia de `docs/` al compilar: no se edita.
 
-    cd android && gradle assembleRelease -Pfirma=/ruta/firma.properties
+El flujo necesita dos secretos del repositorio: `LLAVE_BASE64` (la llave de firma) y `LLAVE_CLAVE`. La llave nunca debe subirse, porque el repositorio es público, ni perderse: sin ella Android no deja actualizar la app instalada.
 
-El APK publicado es `docs/mis-turnos.apk`; reemplázalo al sacar otra versión.
-
-La llave de firma no está aquí y nunca debe subirse: el repositorio es público.
+`docs/mis-turnos.apk` es la primera versión, para descargarla desde la página.

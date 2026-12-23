@@ -1,0 +1,10 @@
+{
+  "appId": "com.fernanbuko.registrodehoras",
+  "appName": "Mis turnos",
+  "webDir": "www",
+  "backgroundColor": "#1f2a56",
+  "android": { "adjustMarginsForEdgeToEdge": "auto" },
+  "plugins": {
+    "FirebaseAuthentication": { "providers": ["google.com"], "skipNativeAuth": true }
+  }
+}

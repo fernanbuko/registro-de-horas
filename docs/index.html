@@ -125,9 +125,11 @@ input,select{width:100%;min-height:44px;border:1px solid var(--mut);border-radiu
   <div class="cab"><h2 id="eldia"></h2><button class="btn ic" id="elx" aria-label="Cerrar">×</button></div>
   <div class="pal" id="pal"></div>
 </dialog>
+<dialog id="nueva" aria-labelledby="ntit"><h2 id="ntit">Hay una versión nueva</h2><p class="hint" style="margin-top:8px">Descárgala e instálala encima de esta. Tus datos se conservan.</p>
+  <div class="fila"><button class="btn pri" id="nsi">Actualizar</button><button class="btn" id="nno">Ahora no</button></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="config.js?v=1"></script>
-<script src="nube.js?v=1"></script>
+<script src="nube.js?v=2"></script>
 <script>
 "use strict";
 /* ===== REGLAS: lo que cambies aquí les llega a todos ===== */
@@ -158,7 +160,7 @@ function limpiar(o){ // valida lo que viene del almacenamiento o de una copia
   r.datos.sort((a,b)=>a.desde<b.desde?-1:1);return r}
 let nube=null;
 function fallo(e){$("noguarda").textContent=e&&e.code==="permission-denied"?"La base de datos rechazó el cambio y no se guardó. Avisa a quien administra la app.":"No se pudo guardar el último cambio. Revisa tu conexión y vuelve a intentarlo.";$("noguarda").hidden=false}
-const guarda=p=>p.then(()=>$("noguarda").hidden=true,fallo);
+const guarda=p=>($("estado").textContent=navigator.onLine?"Guardando…":"Sin conexión. Se subirá a la nube cuando vuelva internet.",p).then(()=>$("noguarda").hidden=true,fallo);
 
 // Un período se identifica por el mes en que cierra: "2026-01" = 21 dic a 20 ene
 const mover=(p,n)=>{const[y,m]=p.split("-").map(Number),d=new Date(y,m-1+n,1);return d.getFullYear()+"-"+p2(d.getMonth()+1)};
@@ -229,7 +231,12 @@ $("form").onsubmit=e=>{e.preventDefault();const su=num("f-sueldo"),q=$("f-quince
   const mal=!(su>0)?["f-sueldo","Escribe tu sueldo base, por ejemplo 500,00."]:isNaN(q)?["f-quincena","Escribe el valor de la quincena. Si no recibes, pon 0."]:$("f-prestamo").value==="si"&&!(cu>0)?["f-cuota","Escribe la cuota mensual del préstamo."]:null;
   $("ferr").hidden=!mal;if(mal){$("ferr").textContent=mal[1];$(mal[0]).focus();return}
   const desde=est.datos.length?$("f-desde").value:per;est.datos=est.datos.filter(d=>d.desde!==desde);est.datos.push({desde,sueldo:su,quincena:q,cuota:cu});est.datos.sort((a,b)=>a.desde<b.desde?-1:1);guarda(nube.ponerDatos(est.datos));ver("mes");toast("Datos guardados")};
-$("bajar").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(est)],{type:"application/json"}));a.download="mis-turnos-"+iso(new Date())+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+const nativo=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+$("bajar").onclick=async()=>{const nom="mis-turnos-"+iso(new Date())+".json";
+  if(nativo){const{Filesystem,Share}=Capacitor.Plugins; // en el APK no hay descargas: se abre «compartir»
+    try{const{uri}=await Filesystem.writeFile({path:nom,data:JSON.stringify(est),directory:"CACHE",encoding:"utf8"});await Share.share({title:"Copia de Mis turnos",files:[uri]})}
+    catch(e){if(!/cancel/i.test(e.message||""))toast("No se pudo crear la copia")}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(est)],{type:"application/json"}));a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("subir").onclick=()=>$("arch").click();
 $("arch").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let n;try{n=limpiar(JSON.parse(await f.text()))}catch(x){toast("Ese archivo no es una copia de Mis turnos");return}
   if((Object.keys(est.dias).length||est.datos.length)&&!confirm("Esto reemplaza todo lo que tienes registrado aquí. ¿Continuar?"))return;est=n;guarda(nube.reemplazar(n));ver("mes");toast("Copia cargada: "+Object.keys(n.dias).length+" días")};
@@ -239,7 +246,7 @@ $("aant").onclick=()=>{anio--;pintarAnio()};$("asig").onclick=()=>{anio++;pintar
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ver(b.dataset.v));
 
 /* ----- Cuenta y nube ----- */
-let dejar=null;
+let dejar=null,saliendo=false;
 function mostrar(x){for(const i of["entrada","cargando","app"])$(i).hidden=i!==x}
 const ERR={"auth/popup-blocked":"El navegador bloqueó la ventana de Google. Permite las ventanas emergentes y vuelve a tocar el botón.",
  "auth/network-request-failed":"No hay conexión a internet.","auth/too-many-requests":"Demasiados intentos. Espera unos minutos y prueba de nuevo.","auth/user-disabled":"Esta cuenta está desactivada. Avisa a quien administra la app.",
@@ -248,10 +255,10 @@ const ERR={"auth/popup-blocked":"El navegador bloqueó la ventana de Google. Per
 const CERRO=["auth/popup-closed-by-user","auth/cancelled-popup-request"];
 $("ebtn").onclick=async()=>{$("eerr").hidden=true;
   try{await nube.entrar()}
-  catch(x){if(CERRO.includes(x.code))return;$("eerr").textContent=ERR[x.code]||"No se pudo entrar. Si abriste el enlace desde WhatsApp o Facebook, ábrelo en Chrome o Safari. ("+(x.code||"error")+")";$("eerr").hidden=false}};
+  catch(x){if(CERRO.includes(x.code)||nativo&&/cancel/i.test(x.message||""))return;$("eerr").textContent=ERR[x.code]||(nativo?"No se pudo entrar con Google. Revisa tu conexión y que haya una cuenta de Google en este celular. ("+(x.message||x.code||"error")+")":"No se pudo entrar. Si abriste el enlace desde WhatsApp o Facebook, ábrelo en Chrome o Safari. ("+(x.code||"error")+")");$("eerr").hidden=false}};
 $("salir").onclick=async()=>{$("salir").disabled=true;
   if(!await nube.subidoTodo(4000)&&!confirm("Hay cambios que aún no suben a la nube y se perderán si cierras sesión ahora. ¿Cerrar de todos modos?")){$("salir").disabled=false;return}
-  if(dejar)dejar();await nube.salir();location.reload()};
+  saliendo=true;mostrar("cargando");$("cargando").textContent="Cerrando sesión…";if(dejar)dejar();await nube.salir();location.reload()};
 function refrescar(){ // actualiza sin reconstruir el calendario
   if(!$("v-mes").hidden){document.querySelectorAll(".day").forEach(b=>pintarDia(b,new Date(b.dataset.f+"T00:00")));pintarPago()}
   if(!$("v-anio").hidden)pintarAnio()}
@@ -263,9 +270,20 @@ function alLlegar(s){
 function alSalir(){$("elegir").close();est={dias:{},datos:[]};mostrar("entrada")}
 if(!window.FIREBASE_CONFIG)$("cargando").textContent="Falta conectar la app con Firebase (archivo config.js).";
 else try{nube=conectarNube(FIREBASE_CONFIG);nube.alCambiarSesion(u=>{if(dejar){dejar();dejar=null}
-  if(!u)return alSalir();$("quien").textContent="Entraste como "+u.email;mostrar("cargando");
+  if(!u)return saliendo||alSalir();$("quien").textContent="Entraste como "+u.email;mostrar("cargando");
   dejar=nube.escuchar(alLlegar,()=>{mostrar("cargando");$("cargando").textContent="No se pudieron leer tus datos. Recarga la página; si sigue igual, avisa a quien administra la app."})})}
 catch(e){$("cargando").textContent="No se pudo conectar con Firebase. Revisa los datos de config.js."}
+
+/* ----- Solo dentro del APK ----- */
+if(nativo){
+  const REPO="fernanbuko/registro-de-horas",{App,Browser}=Capacitor.Plugins;let avisada=0;
+  const revisar=async()=>{try{
+    const mia=(await(await fetch("version.json")).json()).build,r=await fetch("https://raw.githubusercontent.com/"+REPO+"/actualizaciones/version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+    const ult=(await r.json()).build;if(ult>mia&&ult>avisada&&!document.querySelector("dialog[open]")){avisada=ult;$("nueva").showModal()}}catch(e){/* sin internet: se revisa después */}};
+  $("nno").onclick=()=>$("nueva").close();
+  $("nsi").onclick=()=>{$("nueva").close();Browser.open({url:"https://github.com/"+REPO+"/releases/download/apk/mis-turnos.apk"})};
+  App.addListener("resume",revisar);revisar();
+  App.addListener("backButton",()=>{const d=document.querySelector("dialog[open]");if(d)d.close();else if(!$("app").hidden&&$("v-mes").hidden)ver("mes");else App.exitApp()})}
 </script>
 </body>
 </html>
