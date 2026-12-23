@@ -17,4 +17,6 @@ No subas a este repositorio copias de datos (`mis-datos*.json`, Excel): es públ
 
     cd android && gradle assembleRelease -Pfirma=/ruta/firma.properties
 
+El APK publicado es `docs/mis-turnos.apk`; reemplázalo al sacar otra versión.
+
 La llave de firma no está aquí y nunca debe subirse: el repositorio es público.
