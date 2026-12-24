@@ -104,7 +104,9 @@ input,select{width:100%;min-height:44px;border:1px solid var(--mut);border-radiu
     <label for="f-quincena">Valor de la quincena ($)</label><input id="f-quincena" inputmode="decimal" autocomplete="off">
     <label for="f-prestamo">¿Tienes préstamo quirografario?</label><select id="f-prestamo"><option value="no">No</option><option value="si">Sí</option></select>
     <div id="cuotaw"><label for="f-cuota">Cuota mensual del préstamo ($)</label><input id="f-cuota" inputmode="decimal" autocomplete="off"></div>
-    <div id="desdew"><label for="f-desde">Aplicar desde el período</label><select id="f-desde"></select><p class="hint">Los períodos anteriores conservan el sueldo que tenían.</p></div>
+    <label for="f-reserva">¿Te pagan el fondo de reserva cada mes?</label><select id="f-reserva" aria-describedby="resn"><option value="si">Sí</option><option value="no">No</option></select>
+    <p class="hint" id="resn">Elige «No» si tienes menos de un año en la empresa o si lo acumulas en el IESS.</p>
+    <div id="desdew"><label for="f-desde">Aplicar desde el período</label><select id="f-desde"></select><p class="hint">Los períodos anteriores conservan los datos que tenían.</p></div>
     <p class="err" id="ferr" role="alert" hidden></p>
     <div class="fila"><button class="btn pri">Guardar datos</button></div>
   </form>
@@ -156,7 +158,7 @@ function limpiar(o){ // valida lo que viene del almacenamiento o de una copia
   if(!o||typeof o!=="object"||!o.dias||!Array.isArray(o.datos))throw Error("formato");
   const r={dias:{},datos:[]},ok=x=>Number.isFinite(x)&&x>=0;
   for(const[k,v]of Object.entries(o.dias))if(/^\d{4}-\d\d-\d\d$/.test(k)&&Object.hasOwn(TURNOS,v))r.dias[k]=v;
-  for(const d of o.datos)if(d&&/^\d{4}-\d\d$/.test(d.desde)&&ok(d.sueldo)&&ok(d.quincena)&&ok(d.cuota))r.datos.push({desde:d.desde,sueldo:d.sueldo,quincena:d.quincena,cuota:d.cuota});
+  for(const d of o.datos)if(d&&/^\d{4}-\d\d$/.test(d.desde)&&ok(d.sueldo)&&ok(d.quincena)&&ok(d.cuota))r.datos.push({desde:d.desde,sueldo:d.sueldo,quincena:d.quincena,cuota:d.cuota,reserva:d.reserva!==false});
   r.datos.sort((a,b)=>a.desde<b.desde?-1:1);return r}
 let nube=null;
 function fallo(e){$("noguarda").textContent=e&&e.code==="permission-denied"?"La base de datos rechazó el cambio y no se guardó. Avisa a quien administra la app.":"No se pudo guardar el último cambio. Revisa tu conexión y vuelve a intentarlo.";$("noguarda").hidden=false}
@@ -175,7 +177,7 @@ function calcular(p){
   const hora=D.sueldo/REGLAS.horasMes;r.D=D;r.v={};
   for(const k in h)r.v[k]=h[k]*hora*REGLAS.recargo[k];
   r.extras=r.v.h25+r.v.h50+r.v.h100;r.ganado=r.extras+D.sueldo;
-  r.iess=r.ganado*REGLAS.iess;r.reserva=r.ganado*REGLAS.reserva;
+  r.iess=r.ganado*REGLAS.iess;r.reserva=D.reserva===false?0:r.ganado*REGLAS.reserva;
   r.total=r.ganado-D.quincena-r.iess+r.reserva-D.cuota;r.conQuincena=r.total+D.quincena;return r}
 let per=deFecha(new Date()),anio=+per.slice(0,4);
 
@@ -213,7 +215,7 @@ function pintarPago(){
   c.append(el("h2","Vas a cobrar a fin de período"),el("div",usd(r.total),"tot"),el("p",r.horas+" horas extra","hint"));
   fila(t,"Sueldo base",usd(r.D.sueldo));for(const[k,n]of H)fila(t,n,usd(r.v[k]),r.h[k]+" h");
   fila(t,"Total ganado",usd(r.ganado),"",1);fila(t,"Quincena ya recibida",usd(-r.D.quincena));fila(t,"IESS (9,45 %)",usd(-r.iess));
-  if(r.D.cuota)fila(t,"Préstamo quirografario",usd(-r.D.cuota));fila(t,"Fondo de reserva (8,33 %)",usd(r.reserva));
+  if(r.D.cuota)fila(t,"Préstamo quirografario",usd(-r.D.cuota));if(r.D.reserva!==false)fila(t,"Fondo de reserva (8,33 %)",usd(r.reserva));
   fila(t,"A cobrar",usd(r.total),"",1);fila(t,"A cobrar + quincena",usd(r.conQuincena));c.append(t)}
 function pintarAnio(){
   $("atit").textContent=anio;const c=$("anio"),t=document.createElement("table");c.replaceChildren();let s=0,n=0;
@@ -221,7 +223,7 @@ function pintarAnio(){
     const h=fila(t,"",hay?usd(r.conQuincena):r.n?"Falta tu sueldo":"—"),b=el("button",MES[m-1],"lnk");b.onclick=()=>{per=p;ver("mes")};h.append(b);if(r.n)h.append(el("small",r.horas+" horas extra"))}
   c.append(el("h2","Décimo tercer sueldo acumulado"),el("div",usd(s/12),"tot"),el("p",n?"Suma de "+n+(n===1?" mes registrado":" meses registrados")+", dividida para 12.":"Marca turnos en algún mes para empezar a sumar.","hint"),t)}
 const campo=n=>n?String(n).replace(".",","):"";
-function pintarDatos(){const D=datosDe(per);$("f-sueldo").value=D?campo(D.sueldo):"";$("f-quincena").value=D?campo(D.quincena):"";$("f-prestamo").value=D&&D.cuota?"si":"no";$("f-cuota").value=D?campo(D.cuota):"";
+function pintarDatos(){const D=datosDe(per);$("f-sueldo").value=D?campo(D.sueldo):"";$("f-quincena").value=D?campo(D.quincena):"";$("f-prestamo").value=D&&D.cuota?"si":"no";$("f-cuota").value=D?campo(D.cuota):"";$("f-reserva").value=D&&D.reserva===false?"no":"si";
   const s=$("f-desde");s.replaceChildren();for(let i=-12;i<=3;i++){const p=mover(per,i),o=el("option",nombre(p));o.value=p;s.append(o)}s.value=per;
   $("desdew").hidden=!est.datos.length;$("ferr").hidden=true;cuota()}
 function cuota(){$("cuotaw").hidden=$("f-prestamo").value!=="si"}
@@ -230,7 +232,7 @@ $("f-prestamo").onchange=cuota;
 $("form").onsubmit=e=>{e.preventDefault();const su=num("f-sueldo"),q=$("f-quincena").value.trim()===""?NaN:num("f-quincena"),cu=$("f-prestamo").value==="si"?num("f-cuota"):0;
   const mal=!(su>0)?["f-sueldo","Escribe tu sueldo base, por ejemplo 500,00."]:isNaN(q)?["f-quincena","Escribe el valor de la quincena. Si no recibes, pon 0."]:$("f-prestamo").value==="si"&&!(cu>0)?["f-cuota","Escribe la cuota mensual del préstamo."]:null;
   $("ferr").hidden=!mal;if(mal){$("ferr").textContent=mal[1];$(mal[0]).focus();return}
-  const desde=est.datos.length?$("f-desde").value:per;est.datos=est.datos.filter(d=>d.desde!==desde);est.datos.push({desde,sueldo:su,quincena:q,cuota:cu});est.datos.sort((a,b)=>a.desde<b.desde?-1:1);guarda(nube.ponerDatos(est.datos));ver("mes");toast("Datos guardados")};
+  const desde=est.datos.length?$("f-desde").value:per;est.datos=est.datos.filter(d=>d.desde!==desde);est.datos.push({desde,sueldo:su,quincena:q,cuota:cu,reserva:$("f-reserva").value==="si"});est.datos.sort((a,b)=>a.desde<b.desde?-1:1);guarda(nube.ponerDatos(est.datos));ver("mes");toast("Datos guardados")};
 const nativo=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 $("bajar").onclick=async()=>{const nom="mis-turnos-"+iso(new Date())+".json";
   if(nativo){const{Filesystem,Share}=Capacitor.Plugins; // en el APK no hay descargas: se abre «compartir»
