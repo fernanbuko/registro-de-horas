@@ -35,7 +35,11 @@ jobs:
         run: |
           [ -n "$LLAVE_BASE64" ] && [ -n "$LLAVE_CLAVE" ] || { echo "::error::Faltan los secretos LLAVE_BASE64 y LLAVE_CLAVE (Settings > Secrets and variables > Actions)"; exit 1; }
           [ -f mobile/android/app/google-services.json ] || { echo "::error::Falta mobile/android/app/google-services.json"; exit 1; }
-          echo "$LLAVE_BASE64" | base64 -d > "$RUNNER_TEMP/llave.jks"
+          # Se quitan espacios y saltos de línea que se cuelan al copiar y pegar
+          printf %s "$LLAVE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/llave.jks" || true
+          echo "0748878d1ee57cb5c1f592f738b6c48573dd87ea60e27e08f3fb26958e9b1dc9  $RUNNER_TEMP/llave.jks" | sha256sum -c --status || { echo "::error::LLAVE_BASE64 no se copió completa: resultaron $(stat -c %s "$RUNNER_TEMP/llave.jks") bytes"; exit 1; }
+          CLAVE=$(printf %s "$LLAVE_CLAVE" | tr -d '[:space:]')
+          keytool -list -keystore "$RUNNER_TEMP/llave.jks" -storepass "$CLAVE" -alias misturnos >/dev/null || { echo "::error::LLAVE_CLAVE no es la correcta"; exit 1; }
 
       - name: Preparar la app
         working-directory: mobile
@@ -51,6 +55,7 @@ jobs:
           LLAVE_ARCHIVO: ${{ runner.temp }}/llave.jks
           LLAVE_CLAVE: ${{ secrets.LLAVE_CLAVE }}
         run: |
+          export LLAVE_CLAVE=$(printf %s "$LLAVE_CLAVE" | tr -d '[:space:]')
           ./gradlew assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/mis-turnos.apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "$RUNNER_TEMP/mis-turnos.apk"
