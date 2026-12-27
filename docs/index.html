@@ -133,8 +133,8 @@ input,select{width:100%;min-height:44px;border:1px solid var(--mut);border-radiu
 <dialog id="nueva" aria-labelledby="ntit"><h2 id="ntit">Hay una versión nueva</h2><p class="hint" style="margin-top:8px">Descárgala e instálala encima de esta. Tus datos se conservan.</p>
   <div class="fila"><button class="btn pri" id="nsi">Actualizar</button><button class="btn" id="nno">Ahora no</button></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="config.js?v=1"></script>
-<script src="nube.js?v=2"></script>
+<script src="config.js?v=2"></script>
+<script src="nube.js?v=3"></script>
 <script>
 "use strict";
 /* ===== REGLAS: lo que cambies aquí les llega a todos ===== */
@@ -282,10 +282,12 @@ const ERR={"auth/popup-blocked":"El navegador bloqueó la ventana de Google. Per
  "auth/network-request-failed":"No hay conexión a internet.","auth/too-many-requests":"Demasiados intentos. Espera unos minutos y prueba de nuevo.","auth/user-disabled":"Esta cuenta está desactivada. Avisa a quien administra la app.",
  "auth/operation-not-allowed":"Falta activar el ingreso con Google en Firebase.","auth/configuration-not-found":"Falta activar el ingreso con Google en Firebase.",
  "auth/unauthorized-domain":"Falta autorizar esta página en Firebase (Authentication > Configuración > Dominios autorizados)."};
-const CERRO=["auth/popup-closed-by-user","auth/cancelled-popup-request"];
-$("ebtn").onclick=async()=>{$("eerr").hidden=true;
-  try{await nube.entrar()}
-  catch(x){if(CERRO.includes(x.code)||nativo&&/cancel/i.test(x.message||""))return;$("eerr").textContent=ERR[x.code]||(nativo?"No se pudo entrar con Google. Revisa tu conexión y que haya una cuenta de Google en este celular. ("+(x.message||x.code||"error")+")":"No se pudo entrar. Si abriste el enlace desde WhatsApp o Facebook, ábrelo en Chrome o Safari. ("+(x.code||"error")+")");$("eerr").hidden=false}};
+const CERRO=["access_denied","auth/popup-closed-by-user","auth/cancelled-popup-request"];
+$("ebtn").onclick=()=>ingresar(()=>nube.entrar());
+async function ingresar(f){$("eerr").hidden=true;
+  try{await f()}
+  catch(x){if(CERRO.includes(x.code)||nativo&&/cancel/i.test(x.message||""))return;$("eerr").textContent=ERR[x.code]||(nativo?"No se pudo entrar con Google. Revisa tu conexión y que haya una cuenta de Google en este celular. ("+(x.message||x.code||"error")+")":"No se pudo entrar. Si abriste el enlace desde WhatsApp o Facebook, ábrelo en Chrome o Safari. ("+(x.code||"error")+")");$("eerr").hidden=false}}
+let volviendo=false;
 $("salir").onclick=async()=>{$("salir").disabled=true;
   if(!await nube.subidoTodo(4000)&&!confirm("Hay cambios que aún no suben a la nube y se perderán si cierras sesión ahora. ¿Cerrar de todos modos?")){$("salir").disabled=false;return}
   saliendo=true;mostrar("cargando");$("cargando").textContent="Cerrando sesión…";if(dejar)dejar();await nube.salir();location.reload()};
@@ -299,8 +301,10 @@ function alLlegar(s){
   if($("app").hidden){mostrar("app");ver("mes")}else refrescar()}
 function alSalir(){$("elegir").close();est={dias:{},datos:[]};mostrar("entrada")}
 if(!window.FIREBASE_CONFIG)$("cargando").textContent="Falta conectar la app con Firebase (archivo config.js).";
-else try{nube=conectarNube(FIREBASE_CONFIG);nube.alCambiarSesion(u=>{if(dejar){dejar();dejar=null}
-  if(!u)return saliendo||alSalir();$("quien").textContent="Entraste como "+u.email;mostrar("cargando");
+else try{nube=conectarNube(FIREBASE_CONFIG);
+  if(nube.volviendo){volviendo=true;$("cargando").textContent="Entrando con Google…";ingresar(()=>nube.terminarIngreso()).then(()=>{volviendo=false;if($("app").hidden&&!$("quien").textContent)alSalir()})}
+  nube.alCambiarSesion(u=>{if(dejar){dejar();dejar=null}
+  if(!u)return saliendo||volviendo||alSalir();$("quien").textContent="Entraste como "+u.email;mostrar("cargando");
   dejar=nube.escuchar(alLlegar,()=>{mostrar("cargando");$("cargando").textContent="No se pudieron leer tus datos. Recarga la página; si sigue igual, avisa a quien administra la app."})})}
 catch(e){$("cargando").textContent="No se pudo conectar con Firebase. Revisa los datos de config.js."}
 

@@ -8,3 +8,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "724721378857",
   appId: "1:724721378857:web:24abf8d78d9e371ccb9e38"
 };
+// Cliente web de Google del mismo proyecto, para entrar desde iPhone.
+// En Google Cloud > Credenciales debe tener esta página como URI de redireccionamiento.
+window.GOOGLE_CLIENTE = "724721378857-31tds99e874kkjsufc5r46h6sv70uia8.apps.googleusercontent.com";
