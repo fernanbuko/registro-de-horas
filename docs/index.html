@@ -12,9 +12,9 @@
 :root{color-scheme:light dark;
 --bg:#eef0f6;--card:#fff;--ink:#1a2140;--mut:#5b6280;--line:#d6daE8;--pri:#1f2a56;--prit:#fff;--focus:#c2570c;--bad:#a3201c;
 --dia:#ffd166;--diat:#4a3200;--noche:#33438f;--nochet:#fff;--completo:#b3322b;--completot:#fff;--solo:#fff0c2;--solot:#5a4300;
---libre:#e4e7f0;--libret:#4b5270;--vac:#bfe5d3;--vact:#0d4a31;--fer:#f3cbe0;--fert:#6a1846;--falta:#1a2140;--faltat:#fff;--otro:#d3e4f7;--otrot:#143f6b;--reposo:#ffd3bd;--reposot:#7a2e0b}
+--libre:#e4e7f0;--libret:#4b5270;--vac:#bfe5d3;--vact:#0d4a31;--fer:#f3cbe0;--fert:#6a1846;--falta:#1a2140;--faltat:#fff;--otro:#d3e4f7;--otrot:#143f6b;--reposo:#ffd3bd;--reposot:#7a2e0b;--ocho:#e8837a;--ochot:#3d0906}
 @media(prefers-color-scheme:dark){:root{--bg:#10142a;--card:#1a2040;--ink:#eceffa;--mut:#a7aeca;--line:#343c63;--pri:#c9d2ff;--prit:#141a38;--focus:#ffb074;--bad:#ff9d96;
---noche:#5468cf;--solo:#5c4d1f;--solot:#ffefba;--libre:#2b3258;--libret:#b9c0dc;--vac:#1d5a43;--vact:#d2f5e5;--fer:#6b2a50;--fert:#ffdcee;--falta:#eceffa;--faltat:#1a2140;--otro:#24476e;--otrot:#dbeaff;--reposo:#7a3a1c;--reposot:#ffe2d3}}
+--noche:#5468cf;--solo:#5c4d1f;--solot:#ffefba;--libre:#2b3258;--libret:#b9c0dc;--vac:#1d5a43;--vact:#d2f5e5;--fer:#6b2a50;--fert:#ffdcee;--falta:#eceffa;--faltat:#1a2140;--otro:#24476e;--otrot:#dbeaff;--reposo:#7a3a1c;--reposot:#ffe2d3;--ocho:#e8837a;--ochot:#3d0906}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
 button,input,select{font:inherit;color:inherit}
@@ -41,6 +41,7 @@ dialog::backdrop{background:rgb(8 11 28/.55)}
 .cab{display:flex;justify-content:space-between;align-items:center;gap:8px}.cab h2::first-letter{text-transform:uppercase}
 @media(max-width:600px){dialog{margin-bottom:max(12px,env(safe-area-inset-bottom))}}
 .chip{border:2px solid transparent;border-radius:8px;padding:6px 12px;min-height:44px;font-weight:600;background:var(--b);color:var(--t)}
+.chip b,.chip small{display:block}.chip small{color:inherit;font-size:.8rem;line-height:1.3}
 .chip[aria-pressed=true]{outline:3px solid var(--focus);outline-offset:1px}
 .chip.x{grid-column:1/-1;background:none;border-color:var(--line);color:var(--mut)}
 .hint{color:var(--mut);margin:0;font-size:.92rem}
@@ -129,6 +130,7 @@ input,select{width:100%;min-height:44px;border:1px solid var(--mut);border-radiu
 <dialog id="elegir" aria-labelledby="eldia">
   <div class="cab"><h2 id="eldia"></h2><button class="btn ic" id="elx" aria-label="Cerrar">×</button></div>
   <div class="pal" id="pal"></div>
+  <p class="hint" style="margin-top:12px">Las horas son las <b>extra</b> que se suman a tu sueldo. Al 100 % se pagan al doble; al 50 %, una vez y media; al 25 %, solo el recargo nocturno.</p>
 </dialog>
 <dialog id="nueva" aria-labelledby="ntit"><h2 id="ntit">Hay una versión nueva</h2><p class="hint" style="margin-top:8px">Descárgala e instálala encima de esta. Tus datos se conservan.</p>
   <div class="fila"><button class="btn pri" id="nsi">Actualizar</button><button class="btn" id="nno">Ahora no</button></div></dialog>
@@ -146,14 +148,17 @@ const TURNOS={
  dia:{n:"Día",c:"Día",h50:4,v:"dia"},
  noche:{n:"Noche",c:"Noche",h25:8,h50:1,h100:3,v:"noche"},
  completo:{n:"Completo",c:"Compl.",h100:12,v:"completo"},
- solo:{n:"Solo día",c:"S. día",v:"solo"},
- libre:{n:"Libre",c:"Libre",v:"libre"},
- vacaciones:{n:"Vacaciones",c:"Vacac.",v:"vac"},
- feriado:{n:"Feriado",c:"Feriad.",v:"fer"},
- falta:{n:"Falta",c:"Falta",v:"falta"},
- reposo:{n:"Reposo",c:"Rep.",v:"reposo"},
- otro:{n:"Otro",c:"Otro",v:"otro"}};
+ ocho:{n:"8 horas",c:"8 h",h100:8,v:"ocho"},
+ solo:{n:"Solo día",c:"S. día",v:"solo",d:"Sin horas extra"},
+ libre:{n:"Libre",c:"Libre",v:"libre",d:"Descanso"},
+ vacaciones:{n:"Vacaciones",c:"Vacac.",v:"vac",d:"Sin horas extra"},
+ feriado:{n:"Feriado",c:"Feriad.",v:"fer",d:"No trabajado"},
+ falta:{n:"Falta",c:"Falta",v:"falta",d:"Sin horas extra"},
+ reposo:{n:"Reposo",c:"Rep.",v:"reposo",d:"Enfermedad, con certificado"},
+ otro:{n:"Otro",c:"Otro",v:"otro",d:"Sin horas extra"}};
 /* ========================================================= */
+// Lo que se lee debajo del nombre: las horas extra, o la nota "d" si no tiene
+const explica=t=>[["h25",25],["h50",50],["h100",100]].filter(([k])=>t[k]).map(([k,x])=>(t[k]+" h al "+x+" %").replaceAll(" ","\u00a0")).join(" + ")||t.d;
 const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const $=id=>document.getElementById(id),p2=n=>String(n).padStart(2,"0");
 const iso=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
@@ -212,7 +217,7 @@ const estilo=(e,t)=>{e.style.setProperty("--b",`var(--${t.v})`);e.style.setPrope
 function elegir(d){ // abre las opciones de turno para un solo día
   const c=$("pal"),k=iso(d),act=est.dias[k];$("eldia").textContent=largo(d);c.replaceChildren();
   const op=(t,v,cl)=>{const x=el("button",t,cl);x.onclick=()=>{$("elegir").close();if(est.dias[k]===v)return;undo={k,a:est.dias[k]};poner(k,v);refrescar();$("deshacer").hidden=false};c.append(x);return x};
-  for(const v in TURNOS){const x=op(TURNOS[v].n,v,"chip");estilo(x,TURNOS[v]);x.setAttribute("aria-pressed",v===act)}
+  for(const v in TURNOS){const x=op(TURNOS[v].n,v,"chip");x.replaceChildren(el("b",TURNOS[v].n),el("small",explica(TURNOS[v])));estilo(x,TURNOS[v]);x.setAttribute("aria-pressed",v===act)}
   if(act)op("Dejar en blanco",undefined,"chip x");$("elegir").showModal()}
 $("elx").onclick=()=>$("elegir").close();
 $("elegir").onclick=e=>{if(e.target===$("elegir")){const q=e.target.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)e.target.close()}};
